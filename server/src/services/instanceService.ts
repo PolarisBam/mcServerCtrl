@@ -140,7 +140,11 @@ function normalizeConfig(cfg: InstanceConfig, id: string): InstanceConfig {
     maxTickTime: cfg.maxTickTime ?? 60000,
     allowFlight: cfg.allowFlight ?? false,
     // 旧版本的世界配置没有 frp.mode：按「自动分配」处理，避免升级后端口被误判为固定
-    frp: { enabled: true, remotePort: null, mode: 'auto', ...(cfg.frp ?? {}) },
+    frp: {
+      enabled: cfg.frp?.enabled ?? true,
+      remotePort: cfg.frp?.remotePort ?? null,
+      mode: cfg.frp?.mode ?? 'auto',
+    },
     backup: { ...defaultBackupPolicy(), ...(cfg.backup ?? {}) },
     tags: cfg.tags ?? [],
   };

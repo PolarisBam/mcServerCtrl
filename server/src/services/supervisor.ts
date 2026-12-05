@@ -606,9 +606,8 @@ export function startTail(id: string): void {
           const successTopic = startSuccessTopics.get(id) ?? 'world_start_success';
           startSuccessTopics.delete(id);
           evReady({ id, name: I.getConfig(id).name }, took > 0 ? `耗时 ${took} 秒` : '', successTopic);
-          // 面板里的 gamerules 只存在 config.json，世界停着时改规则不会写进存档；
-          // 每次就绪后重新下发一遍，否则“关掉幻翼”这类修改要等到下次在运行时保存才生效。
-          void applyGamerules(id).catch((err) => logger.warn(`世界 ${id} 启动后下发 gamerules 失败`, String(err)));
+          // gamerules 的下发交给 start() 里的 applyGamerulesWhenReady：
+          // 它不依赖这段日志（可能被拆到两次读取）且能覆盖 wait:false 的启动。
         }
       }
     } catch {
@@ -678,6 +677,9 @@ export async function start(id: string, opts: { wait?: boolean; signal?: AbortSi
     if (!check.ok) {
       return { ok: false, error: `缺少服务端文件：${check.missing.join('、')}。请先在「配置」里重新安装这个世界的服务端。` };
     }
+    // 旧版本或手工改过的 server.properties 可能没开 RCON，导致 gamerules、
+    // 控制台命令、玩家列表、安全停服全部失效。启动前按面板配置重写一遍（幂等）。
+    I.writeProperties(id);
 
     // Paperclip otherwise fetches Mojang's base jar itself and bypasses the
     // Minecraft mirror selected in panel settings. Warm and checksum its cache
@@ -772,6 +774,9 @@ export async function start(id: string, opts: { wait?: boolean; signal?: AbortSi
     atomicWriteFileSync(pidFile(id), String(pid));
     attachOutput(child, id);
     I.saveState(id, { status: 'starting', pid, startedAt, phase: '正在启动', lastError: null, intentionalStop: false, players: 0 });
+    // 配置里的 gamerules 只存在 config.json，世界停止时修改不会写进存档；
+    // 进程起来后轮询 RCON，就绪就下发一次，不需要用户再保存一遍。
+    void applyGamerulesWhenReady(id, pid);
     evStart({ id, name: cfg.name }, `${cfg.loader} ${cfg.mc}，Xmx ${cfg.memoryMb}M`);
     logger.info(`世界 ${id} 启动中（PID ${pid}，${check.plan.how}）`);
     startupPreparing.delete(id);
@@ -956,13 +961,19 @@ export async function killStuck(id: string): Promise<void> {
   I.saveState(id, { status: 'stopped', pid: null, listening: false, phase: '卡住的进程已被强制结束' });
 }
 
-export async function applyGamerules(id: string): Promise<void> {
+export interface GameruleApplyResult {
+  applied: string[];
+  failed: string[];
+}
+
+export async function applyGamerules(id: string): Promise<GameruleApplyResult> {
+  const result: GameruleApplyResult = { applied: [], failed: [] };
   const cfg = I.getConfig(id);
   const entries = Object.entries(cfg.gamerules ?? {});
-  if (!entries.length) return;
+  if (!entries.length) return result;
   const client = rconFor(cfg);
-  const failed: string[] = [];
-  for (const [rule, value] of entries) {
+  let detail = '';
+  for (const [index, [rule, value]] of entries.entries()) {
     // config 里存的是面板内部键（小写下划线），命令只认原版规则名：
     // 例如“生成幻翼”对应 doInsomnia，直接发 spawn_phantoms 会 Unknown game rule。
     const name = I.gameruleName(rule);
@@ -970,16 +981,62 @@ export async function applyGamerules(id: string): Promise<void> {
       const res = await client.command(`gamerule ${name} ${value ? 'true' : 'false'}`);
       // 原版对不存在的规则不会让 RCON 报错，而是把 “Unknown game rule”
       // 当普通响应返回；低版本服务端（如 1.12 没有 fallDamage）要从这里识别。
-      if (/unknown|incorrect|does not exist|未知|不存在/i.test(res)) failed.push(name);
-    } catch {
-      failed.push(name);
+      if (/unknown|incorrect|does not exist|未知|不存在/i.test(res)) {
+        result.failed.push(name);
+        detail ||= res.trim();
+      } else {
+        result.applied.push(name);
+      }
+    } catch (err) {
+      result.failed.push(name);
+      detail ||= String(err);
+      // 连接层面失败时后续命令也不可能成功：剩下的直接标记失败，
+      // 不要把保存请求卡在 15 × 8 秒的超时上。
+      if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ETIMEDOUT|连接超时|RCON 超时|密码错误/i.test(String(err))) {
+        result.failed.push(...entries.slice(index + 1).map(([rest]) => I.gameruleName(rest)));
+        break;
+      }
     }
   }
-  if (failed.length) {
+  if (result.failed.length) {
     // 低版本服务端没有 fallDamage / universalAnger 等新规则，逐条报错会刷屏；
-    // 汇总成一条，方便定位“改了规则没生效”。
-    logger.warn(`世界 ${id} 以下 gamerule 下发失败（当前服务端版本可能不支持）：${failed.join(', ')}`);
+    // 汇总成一条，并把 RCON 的原始响应带上，方便定位“改了规则没生效”。
+    logger.warn(`世界 ${id} 以下 gamerule 下发失败（当前服务端版本可能不支持）：${result.failed.join(', ')}${detail ? `｜${detail}` : ''}`);
   }
+  return result;
+}
+
+/**
+ * 世界进程创建后轮询 RCON，就绪即下发一次面板配置的 gamerules。
+ *
+ * 不再依赖日志里的 “Done” 文本：tailer 是按块读文件的，那条日志可能被拆到
+ * 两次读取里而匹配不到；而且 start({ wait: false })（API、autostart）根本不会
+ * 等 Done。RCON 能执行 list 就说明主线程已经在跑，这时下发最稳。
+ */
+async function applyGamerulesWhenReady(id: string, pid: number): Promise<void> {
+  const deadline = Date.now() + 10 * 60_000;
+  let warned = false;
+  while (Date.now() < deadline) {
+    if (!isAlive(pid)) return;
+    try {
+      await rcon(id, 'list');
+    } catch {
+      await sleep(2000);
+      continue;
+    }
+    const cfg = I.getConfig(id);
+    if (!Object.keys(cfg.gamerules ?? {}).length) return;
+    const result = await applyGamerules(id).catch((err) => {
+      logger.warn(`世界 ${id} 启动后下发 gamerules 失败`, String(err));
+      return null;
+    });
+    if (result?.failed.length && !warned) {
+      warned = true;
+      logger.warn(`世界 ${id} 启动后部分 gamerule 未生效：${result.failed.join(', ')}`);
+    }
+    return;
+  }
+  logger.warn(`世界 ${id} 启动后 10 分钟内 RCON 未就绪，gamerules 未下发`);
 }
 
 export function listPlayers(id: string): Promise<{ online: number; max: number; names: string[] }> {

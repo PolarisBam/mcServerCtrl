@@ -247,13 +247,14 @@ export function registerInstanceRoutes(app: Express): void {
     // 只要动了 properties 相关的项就重写（幂等、很便宜），不再只在「需重启」时才写
     if (propsChanged) I.writeProperties(id);
     // 按值比较：saveConfig 每次都会返回新对象，直接比引用会让「没改规则」也重发一遍全部 gamerule。
+    let gamerules: sup.GameruleApplyResult | null = null;
     if (sup.isRunning(id) && JSON.stringify(before.gamerules) !== JSON.stringify(next.gamerules)) {
-      await sup.applyGamerules(id).catch(() => undefined);
+      gamerules = await sup.applyGamerules(id).catch(() => ({ applied: [], failed: ['RCON 未就绪'] }));
     }
     if (sup.isRunning(id) && before.port !== next.port) throw conflict('世界正在运行，改端口请先停服');
     if (patch.frp) await frp.syncWorlds();
     audit({ ip: req.ip, action: 'instance.update', target: id, detail: Object.keys(patch) });
-    res.json({ ok: true, config: next, needsRestart });
+    res.json({ ok: true, config: next, needsRestart, gamerules });
   });
 
   app.delete('/api/instances/:id', async (req, res) => {

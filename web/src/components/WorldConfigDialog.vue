@@ -136,9 +136,26 @@ async function save(andRestart = false) {
   const changedRestart = before
     ? RESTART_FIELDS.some((k) => JSON.stringify((before as never)[k]) !== JSON.stringify(form.value![k]))
     : false;
+  // 规则是否真的改了：后端只在变化时下发，前端据此给出“下次启动生效”的提示。
+  const rulesChanged = before
+    ? JSON.stringify((before as unknown as { gamerules?: unknown }).gamerules) !== JSON.stringify(form.value.gamerules)
+    : false;
   try {
-    await api.put(`/api/instances/${props.instanceId}`, form.value);
-    toast('ok', '配置已保存', changedRestart ? '部分改动需要重启世界才生效' : '');
+    const result = await api.put<{
+      needsRestart?: boolean;
+      gamerules?: { applied: string[]; failed: string[] } | null;
+    }>(`/api/instances/${props.instanceId}`, form.value);
+    const failedRules = result.gamerules?.failed ?? [];
+    const appliedRules = result.gamerules?.applied ?? [];
+    if (failedRules.length) {
+      toast('warn', '配置已保存，部分游戏规则未生效', `${failedRules.join('、')} 下发失败，请确认世界正在运行且 RCON 正常；服务端返回原因已写入面板日志`);
+    } else if (appliedRules.length) {
+      toast('ok', '配置已保存', `已向运行中的世界下发 ${appliedRules.length} 条游戏规则`);
+    } else if (rulesChanged) {
+      toast('ok', '配置已保存', '游戏规则会在世界下次启动就绪后自动生效');
+    } else {
+      toast('ok', '配置已保存', changedRestart ? '部分改动需要重启世界才生效' : '');
+    }
     emit('saved');
     if (andRestart) {
       await api.post(`/api/instances/${props.instanceId}/restart`).catch((err) => toastError(err, '重启失败'));

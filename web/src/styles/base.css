@@ -896,8 +896,10 @@ a.nav-item:hover { text-decoration: none; }
 @media (max-width: 620px) { .form-grid-2 { grid-template-columns: 1fr; } }
 
 /* 开关 */
-.switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
-.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch { position: relative; display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
+/* input 只负责取值和聚焦：铺满 label 并隐身，避免它变成相对弹窗定位的绝对元素 ——
+   否则点击开关触发 focus 时浏览器会滚动整个 .modal，把弹窗内容推出屏幕。 */
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .switch-track {
   position: relative;
   width: 36px;
@@ -1088,15 +1090,19 @@ a.nav-item:hover { text-decoration: none; }
 .modal-lg { max-width: 900px; }
 .modal-head {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-4) var(--sp-5);
   border-bottom: 1px solid var(--border);
 }
-.modal-body { padding: var(--sp-5); overflow: auto; }
+/* 弹窗滚动交给 body 自己：不给 min-height: 0 的话 flex 子项会被内容撑开，
+   .modal 变成可滚动容器，点击里面的开关会把整个弹窗滚出可视区域。 */
+.modal-body { flex: 1 1 auto; min-height: 0; padding: var(--sp-5); overflow: auto; }
 .modal-foot {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-2);
