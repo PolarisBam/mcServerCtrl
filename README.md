@@ -2,7 +2,7 @@
 
 **多世界 Minecraft 服务端管理面板**。在一个网页里创建和管理多个独立世界，导入整合包、配置 Forge/Fabric 等加载器、管理 MOD 与玩家、备份迁移存档，并可用 FRP 提供远程访问。
 
-[项目使用手册](docs/PROJECT_GUIDE.md) · [Windows x64 下载](https://github.com/yumo666666/blockcraft/releases/latest) · [更新记录](CHANGELOG.md)
+[项目使用手册](docs/PROJECT_GUIDE.md) · [Windows x64 下载](https://github.com/PolarisBam/mcServerCtrl/releases/latest) · [更新记录](CHANGELOG.md)
 
 ## 界面预览
 
@@ -46,17 +46,19 @@
 
 ## 快速启动
 
+> 本仓库是个人维护版，发布包与源码都以 [PolarisBam/mcServerCtrl](https://github.com/PolarisBam/mcServerCtrl) 为准；国内访问 GitHub 较慢时可用 Gitee 镜像 `git clone https://gitee.com/PolarisBam/mc-server-ctrl.git`（镜像仅同步源码，Windows 发布包请从 GitHub Releases 下载）。
+
 ### Windows
 
-从 [GitHub Releases](https://github.com/yumo666666/blockcraft/releases/latest) 下载 `BlockCraft-Windows-x64.zip`，解压到可写目录后运行 `BlockCraft.exe`。首次打开会在浏览器访问本地面板。托盘菜单可打开面板、仅重启面板，或安全停止所有世界后退出。Windows 热更新步骤见[使用手册](docs/PROJECT_GUIDE.md#热更新)。
+从 [GitHub Releases](https://github.com/PolarisBam/mcServerCtrl/releases/latest) 下载 `BlockCraft-Windows-x64.zip`，解压到可写目录后运行 `BlockCraft.exe`。首次打开会在浏览器访问本地面板。托盘菜单可打开面板、仅重启面板，或安全停止所有世界后退出。Windows 热更新步骤见[使用手册](docs/PROJECT_GUIDE.md#热更新)。
 
 ### Ubuntu / Debian
 
 需要 Node.js 22.6+、Git 和联网环境。启动脚本会在项目目录准备 Node.js 运行时并构建网页。
 
 ```bash
-git clone https://github.com/yumo666666/blockcraft.git
-cd blockcraft
+git clone https://github.com/PolarisBam/mcServerCtrl.git
+cd mcServerCtrl
 bash bin/ubuntu.sh
 ```
 
@@ -73,8 +75,8 @@ bash bin/hot-update.sh
 ### Docker
 
 ```bash
-git clone https://github.com/yumo666666/blockcraft.git
-cd blockcraft
+git clone https://github.com/PolarisBam/mcServerCtrl.git
+cd mcServerCtrl
 docker compose up -d
 ```
 
@@ -85,15 +87,24 @@ docker compose up -d
 要求 Node.js ≥ 22.6、Corepack/pnpm、Git；Windows 发布包还需要 Go 编译器和网络。
 
 ```bash
-git clone https://github.com/yumo666666/blockcraft.git
-cd blockcraft
+git clone https://github.com/PolarisBam/mcServerCtrl.git
+cd mcServerCtrl
 corepack enable
 corepack pnpm install --frozen-lockfile
 corepack pnpm build
 node --experimental-strip-types server/src/index.ts
 ```
 
-更多安装步骤、每个页面的图文说明、整合包导入、FRP、备份迁移和玩家皮肤演示见 **[BlockCraft 使用手册](docs/PROJECT_GUIDE.md)**。
+更多安装步骤、每个页面的图文说明、整合包导入、FRP、备份迁移和玩家皮肤演示见 **[BlockCraft 使用手册](docs/PROJECT_GUIDE.md)**。想了解面板和单个世界从零启动到就绪的完整链路，见 **[启动流程详解](docs/STARTUP_FLOW.md)**。
+
+## 致敬原作者
+
+BlockCraft 最初由 **yumo666666** 创作并开源，原始仓库：[yumo666666/blockcraft](https://github.com/yumo666666/blockcraft)。
+
+- 这个项目最难得的地方在于：多世界进程管理、五种加载器适配、整合包导入、FRP 穿透、备份迁移、玩家与皮肤管理，全都由原作者一个人从零打磨出来，并且以 MIT 协议完整开源。
+- 原作者对细节的讲究——国内镜像回退、世界进程与面板解耦、「端口通不等于能联机」的就绪判定、受保护的优雅停服——构成了本项目的骨架，后来的每一次修改都是站在这个基础之上。
+- 本仓库（[PolarisBam/mcServerCtrl](https://github.com/PolarisBam/mcServerCtrl)）是基于原作的个人维护版本，仅针对自己服务器遇到的实际问题做了修复与增强（如游戏规则下发可靠性、配置弹窗交互等），所有荣誉首先属于原作者。
+- 如果你喜欢这个面板并从中受益，欢迎去[原仓库](https://github.com/yumo666666/blockcraft)点一个 Star，支持原作者继续维护。
 
 ## 项目结构
 

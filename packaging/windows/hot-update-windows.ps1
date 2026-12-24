@@ -116,7 +116,7 @@ try {
   }
 
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-  $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/yumo666666/blockcraft/releases/latest' -Headers @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'BlockCraft-Hot-Update' } -TimeoutSec 30
+  $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/PolarisBam/mcServerCtrl/releases/latest' -Headers @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'BlockCraft-Hot-Update' } -TimeoutSec 30
   $version = ([string]$release.tag_name).TrimStart('v')
   if (-not $version) { throw 'GitHub 没有返回最新版本号。' }
 

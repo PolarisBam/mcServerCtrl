@@ -735,11 +735,11 @@ onMounted(refreshPublic);
           在一个网页里创建和管理多个独立世界：导入整合包、配置加载器、管理 MOD 与玩家、备份迁移存档，并可用 FRP 提供远程访问。
         </p>
         <div class="about-rows">
-          <a class="about-row" href="https://github.com/yumo666666/blockcraft" target="_blank" rel="noopener noreferrer">
+          <a class="about-row" href="https://github.com/PolarisBam/mcServerCtrl" target="_blank" rel="noopener noreferrer">
             <span class="row gap-2"><Icon name="package" :size="15" /> 项目主页</span>
             <Icon name="external" :size="14" />
           </a>
-          <a class="about-row" href="https://github.com/yumo666666/blockcraft/blob/main/docs/PROJECT_GUIDE.md" target="_blank" rel="noopener noreferrer">
+          <a class="about-row" href="https://github.com/PolarisBam/mcServerCtrl/blob/main/docs/PROJECT_GUIDE.md" target="_blank" rel="noopener noreferrer">
             <span class="row gap-2"><Icon name="events" :size="15" /> 使用手册</span>
             <Icon name="external" :size="14" />
           </a>

@@ -31,8 +31,8 @@
 ### Ubuntu 桌面版或服务器
 
 ```bash
-git clone https://github.com/yumo666666/blockcraft.git
-cd blockcraft
+git clone https://github.com/PolarisBam/mcServerCtrl.git
+cd mcServerCtrl
 bash bin/ubuntu.sh
 ```
 
@@ -55,8 +55,8 @@ systemd 会等待创建/导入任务结束，再停止世界、FRP 和面板。�
 ### Docker
 
 ```bash
-git clone https://github.com/yumo666666/blockcraft.git
-cd blockcraft
+git clone https://github.com/PolarisBam/mcServerCtrl.git
+cd mcServerCtrl
 docker compose up -d
 ```
 
